@@ -1,0 +1,58 @@
+name: 同步上游订阅
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-upstreams.yml'
+      - 'scripts/upstreams.ts'
+      - 'scripts/sync-upstreams.ts'
+      - 'upstreams/sources.json5'
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: sync-gkd-upstreams
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run sync:upstreams
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: 创建上游同步审查 PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upstreams/cache upstreams/state.json upstreams/key-map.json upstreams/conflicts.md dist/gkd.json5 dist/gkd.version.json5 CHANGELOG.md
+          if git diff --cached --quiet; then
+            echo "上游内容没有变化"
+            exit 0
+          fi
+          branch="automation/sync-upstreams"
+          git switch -C "$branch"
+          git commit -m "chore: 同步 Ganlin 与 Meng 上游"
+          git push --force origin "HEAD:$branch"
+          pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          title="chore: 同步 Ganlin 与 Meng 上游订阅"
+          body="定时同步生成的候选变更。请查看 upstreams/conflicts.md；同名行为冲突会保留既定优先级中的首个来源，个人规则始终优先。合并后由发布工作流递增订阅版本并更新固定订阅地址。"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          fi

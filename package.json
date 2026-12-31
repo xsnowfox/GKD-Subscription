@@ -5,6 +5,7 @@
   "scripts": {
     "check": "tsc --noEmit && node scripts/build.ts --check",
     "test": "node --test tests/*.test.ts",
+    "sync:upstreams": "node scripts/sync-upstreams.ts",
     "build": "node scripts/build.ts"
   },
   "author": "xsnowfox",
@@ -23,3 +24,4 @@
     "node": ">=24"
   }
 }
+

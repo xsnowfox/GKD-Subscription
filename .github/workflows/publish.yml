@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: npm run build
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: validate
@@ -64,3 +65,4 @@ jobs:
           else
             gh release create "$tag" dist/gkd.json5 dist/gkd.version.json5 --target "$(git rev-parse HEAD)" --title "订阅 $tag" --notes "SnowFox 自定义订阅 $tag。详见 CHANGELOG.md。"
           fi
+
