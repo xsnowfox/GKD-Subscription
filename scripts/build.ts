@@ -1,9 +1,10 @@
-import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSON5 from 'json5';
 import { checkSubscription } from '@gkd-kit/tools';
 import type { RawSubscription, RawApp } from '@gkd-kit/api';
+import { mergeUpstreamApps, readPersonalApps } from './upstreams.ts';
 
 const id = 183210609;
 const base = 'https://raw.githubusercontent.com/xsnowfox/GKD-Subscription/main/dist';
@@ -12,7 +13,7 @@ const meta = {
   updateUrl: base + '/gkd.json5',
   checkUpdateUrl: base + '/gkd.version.json5',
   supportUri: 'https://github.com/xsnowfox/GKD-Subscription/issues',
-  categories: [], globalGroups: [],
+  globalGroups: [],
 };
 type Obj = Record<string, unknown>;
 function object(x: unknown, label: string): Obj {
@@ -25,6 +26,10 @@ function array(x: unknown, label: string): unknown[] {
 }
 function key(x: unknown, label: string): number {
   if (typeof x !== 'number' || !Number.isSafeInteger(x) || x < 0 || x > 2147483647) throw new Error(label + ': 必须是非负 32 位整数');
+  return x;
+}
+function ruleKey(x: unknown, label: string): number {
+  if (typeof x !== 'number' || !Number.isSafeInteger(x) || x < -2147483648 || x > 2147483647) throw new Error(label + ': 必须是 32 位整数');
   return x;
 }
 function name(x: unknown, label: string): string {
@@ -47,8 +52,13 @@ function normalized(x: unknown): unknown {
   return x;
 }
 const signature = (x: unknown) => JSON.stringify(normalized(x));
+function summarizeApps(items: string[]): string {
+  if (!items.length) return '无';
+  if (items.length <= 20) return items.join('、');
+  return items.slice(0, 20).join('、') + ' 等（共 ' + items.length + ' 个）';
+}
 
-export function validateApps(input: unknown[]): RawApp[] {
+export function validateApps(input: unknown[], categories: NonNullable<RawSubscription['categories']> = []): RawApp[] {
   const ids = new Set<number|string>();
   for (const value of input) {
     const app = object(value, '应用');
@@ -70,27 +80,25 @@ export function validateApps(input: unknown[]): RawApp[] {
       const ruleKeys = new Set<number|string>(), ruleSigs = new Set<number|string>();
       for (const r of rules) {
         const rule = object(r, 'rule');
-        unique(ruleKeys, key(rule.key, '规则 key'), '规则 key');
-        const matches = selectors(rule.matches, 'matches');
+        unique(ruleKeys, ruleKey(rule.key, '规则 key'), '规则 key');
+        const matches = rule.matches === undefined ? [] : selectors(rule.matches, 'matches');
+        const anyMatches = rule.anyMatches === undefined ? [] : selectors(rule.anyMatches, 'anyMatches');
+        if (!matches.length && !anyMatches.length) throw new Error('规则必须含 matches 或 anyMatches');
         const excludes = rule.excludeMatches === undefined ? [] : selectors(rule.excludeMatches, 'excludeMatches');
         const { key: _key, name: _name, snapshotUrls: _snap, exampleUrls: _example, ...rest } = rule;
-        unique(ruleSigs, signature({...rest, matches, excludeMatches: excludes}), '组内重复规则');
+        unique(ruleSigs, signature({...rest, matches, anyMatches, excludeMatches: excludes}), '组内重复规则');
       }
     }
   }
   const apps = input as RawApp[];
   signature(apps);
-  checkSubscription({...meta, version: 1, apps});
+  checkSubscription({...meta, categories, version: 1, apps});
   return apps;
 }
 
 export function build(root: string, check = false) {
-  const dir = join(root, 'rules/apps');
-  const apps = validateApps(readdirSync(dir).filter(f => f.endsWith('.json5')).sort().map(f => {
-    const content = JSON5.parse(readFileSync(join(dir, f), 'utf8')) as Obj;
-    if (content?.id + '.json5' !== f) throw new Error('文件名必须与应用包名一致: ' + f);
-    return content;
-  }));
+  const merged = mergeUpstreamApps(root, readPersonalApps(root), false);
+  const apps = validateApps(merged.apps, merged.categories);
   const dist = join(root, 'dist');
   const output = join(dist, 'gkd.json5');
   const versionFile = join(dist, 'gkd.version.json5');
@@ -101,7 +109,7 @@ export function build(root: string, check = false) {
     const marker = JSON5.parse(readFileSync(versionFile, 'utf8'));
     if (marker.id !== old.id || marker.version !== old.version) throw new Error('版本文件与订阅不一致');
   }
-  const candidate: RawSubscription = {...meta, apps, version: old?.version ?? 1};
+  const candidate: RawSubscription = {...meta, categories: merged.categories, apps, version: old?.version ?? 1};
   const changed = !old || signature(old) !== signature(candidate);
   if (!changed) {
     console.log('订阅内容未变化，保持 v' + candidate.version);
@@ -118,10 +126,12 @@ export function build(root: string, check = false) {
     '## v' + candidate.version,
     '',
     old ? '订阅内容更新。' : '初始化空规则订阅。',
-    '- 新增应用：' + (added.join('、') || '无'),
-    '- 修改应用：' + (modified.join('、') || '无'),
-    '- 删除应用：' + (removed.join('、') || '无'),
+    '- 新增应用：' + summarizeApps(added),
+    '- 修改应用：' + summarizeApps(modified),
+    '- 删除应用：' + summarizeApps(removed),
     '- 当前应用：' + apps.length + '；规则组：' + apps.reduce((n,a) => n+a.groups.length,0),
+    '- 上游来源：' + (merged.sourceStats.map((source) => source.source + ' v' + source.version).join('、') || '无'),
+    '- 同名行为差异：' + merged.conflicts.length + '；暂缓全局组：' + merged.globalGroupsSkipped,
     '',
   ].join('\n');
   const prior = existsSync(log) ? readFileSync(log,'utf8').replace(/^# 更新日志\s*/, '') : '';
@@ -137,3 +147,4 @@ export function build(root: string, check = false) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   build(process.cwd(), process.argv.includes('--check'));
 }
+
