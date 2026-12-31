@@ -36,6 +36,8 @@
           key: 1,
           name: '未签到时点击签到',
           action: 'clickNode',
+          // 首次出现“签到”后等待3秒并重新查询；若刷新为“已签到”则不执行点击。
+          actionDelay: 3000,
           matches: [
             '[desc="签到"][clickable=true]',
           ],
