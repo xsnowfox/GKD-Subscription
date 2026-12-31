@@ -24140,6 +24140,28 @@
       "name": "随手记",
       "groups": [
         {
+          "key": 20261231,
+          "name": "功能类-首页自动进入家庭账本",
+          "desc": "只点击首页账本列表中可见的“家庭账本”，从账本返回首页时不重复进入。",
+          "enable": true,
+          "rules": [
+            {
+              "key": 0,
+              "name": "点击家庭账本",
+              "activityIds": [
+                "com.mymoney.biz.home.HomeActivity"
+              ],
+              "action": "clickNode",
+              "matchRoot": true,
+              "actionMaximum": 1,
+              "resetMatch": "app",
+              "matches": [
+                "[vid=\"tv_title\"][text=\"家庭账本\"][visibleToUser=true] < [vid=\"cl_content\"] < @FrameLayout[clickable=true][visibleToUser=true] < [vid=\"rv_book\"][visibleToUser=true]"
+              ]
+            }
+          ]
+        },
+        {
           "key": 1415640465,
           "name": "开屏广告",
           "fastQuery": true,
@@ -48505,5 +48527,5 @@
       ]
     }
   ],
-  "version": 4
+  "version": 5
 }
