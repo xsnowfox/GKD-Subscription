@@ -45,6 +45,7 @@
               "key": 1,
               "name": "未签到时点击签到",
               "action": "clickNode",
+              "actionDelay": 3000,
               "matches": [
                 "[desc=\"签到\"][clickable=true]"
               ],
@@ -79,5 +80,5 @@
       ]
     }
   ],
-  "version": 2
+  "version": 3
 }
