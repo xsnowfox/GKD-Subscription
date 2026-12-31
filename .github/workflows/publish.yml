@@ -1,0 +1,66 @@
+name: 校验和发布订阅
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-gkd-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: 提交订阅与版本文件
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/gkd.json5 dist/gkd.version.json5 CHANGELOG.md
+          if ! git diff --cached --quiet; then
+            version=$(node --input-type=module -e "import fs from 'node:fs'; console.log(JSON.parse(fs.readFileSync('dist/gkd.version.json5','utf8')).version)")
+            git commit -m "chore: 发布订阅 v$version"
+            git push origin HEAD:main
+          fi
+      - name: 创建历史版本
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node --input-type=module -e "import fs from 'node:fs'; console.log(JSON.parse(fs.readFileSync('dist/gkd.version.json5','utf8')).version)")
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag 已发布"
+          else
+            gh release create "$tag" dist/gkd.json5 dist/gkd.version.json5 --target "$(git rev-parse HEAD)" --title "订阅 $tag" --notes "SnowFox 自定义订阅 $tag。详见 CHANGELOG.md。"
+          fi

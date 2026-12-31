@@ -1,0 +1,25 @@
+{
+  "name": "snowfox-gkd-subscription",
+  "version": "1.0.0",
+  "description": "SnowFox 自定义 GKD 订阅",
+  "scripts": {
+    "check": "tsc --noEmit && node scripts/build.ts --check",
+    "test": "node --test tests/*.test.ts",
+    "build": "node scripts/build.ts"
+  },
+  "author": "xsnowfox",
+  "type": "module",
+  "dependencies": {
+    "@gkd-kit/api": "0.9.3",
+    "@gkd-kit/tools": "0.8.0",
+    "json5": "2.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}

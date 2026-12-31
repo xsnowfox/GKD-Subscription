@@ -1,0 +1,12 @@
+{
+  "id": 183210609,
+  "name": "SnowFox 自定义订阅",
+  "author": "xsnowfox",
+  "updateUrl": "https://raw.githubusercontent.com/xsnowfox/GKD-Subscription/main/dist/gkd.json5",
+  "checkUpdateUrl": "https://raw.githubusercontent.com/xsnowfox/GKD-Subscription/main/dist/gkd.version.json5",
+  "supportUri": "https://github.com/xsnowfox/GKD-Subscription/issues",
+  "categories": [],
+  "globalGroups": [],
+  "apps": [],
+  "version": 1
+}
