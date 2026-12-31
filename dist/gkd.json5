@@ -7,6 +7,77 @@
   "supportUri": "https://github.com/xsnowfox/GKD-Subscription/issues",
   "categories": [],
   "globalGroups": [],
-  "apps": [],
-  "version": 1
+  "apps": [
+    {
+      "id": "com.byd.aeri.caranywhere",
+      "name": "比亚迪",
+      "groups": [
+        {
+          "key": 20261023,
+          "name": "每日签到（识别已签到，防止重复点击）",
+          "desc": "从车辆首页进入我的，仅在出现“签到”而非“已签到”时点击，并关闭签到成功弹窗。",
+          "enable": true,
+          "rules": [
+            {
+              "key": 0,
+              "name": "进入我的",
+              "action": "clickNode",
+              "matches": [
+                "[desc=\"车门解锁\"][visibleToUser=true]",
+                "[desc=\"车门上锁\"][visibleToUser=true]",
+                "ImageView[clickable=false][text=null][desc=null][childCount=0] + View[clickable=true][text=null][desc=null][childCount=0] + View[clickable=true][text=null][desc=null][childCount=0] + View[clickable=true][text=null][desc=null][childCount=0] + View[clickable=true][text=null][desc=null][childCount=0] + View[clickable=true][visibleToUser=true][text=null][desc=null][childCount=0][index=parent.childCount.minus(1)]"
+              ],
+              "excludeMatches": [
+                "[desc=\"签到\"]",
+                "[desc=\"已签到\"]"
+              ],
+              "matchRoot": true,
+              "versionCode": {
+                "include": 590
+              },
+              "actionMaximum": 1,
+              "resetMatch": "app",
+              "activityIds": [
+                "com.byd.aeri.splash.module_splash.activity.TabManager"
+              ]
+            },
+            {
+              "key": 1,
+              "name": "未签到时点击签到",
+              "action": "clickNode",
+              "matches": [
+                "[desc=\"签到\"][clickable=true]"
+              ],
+              "excludeMatches": [
+                "[desc=\"已签到\"]"
+              ],
+              "matchRoot": true,
+              "actionMaximum": 1,
+              "resetMatch": "app",
+              "activityIds": [
+                "com.byd.aeri.splash.module_splash.activity.TabManager"
+              ]
+            },
+            {
+              "key": 2,
+              "name": "关闭签到成功弹窗",
+              "action": "clickCenter",
+              "matches": [
+                "[text=\"签到成功\"]",
+                "[text=\"好的\"]"
+              ],
+              "matchRoot": true,
+              "actionMaximum": 1,
+              "forcedTime": 4000,
+              "resetMatch": "app",
+              "activityIds": [
+                "com.byd.service.webview.WbsWebViewActivity"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "version": 2
 }
