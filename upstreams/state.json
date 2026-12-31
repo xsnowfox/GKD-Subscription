@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "ganlin": {
+      "commit": "4746d192b4c57a4b62ed92a7f5deaf79e64fa811",
+      "sha256": "5624137f8c70566a8dc985990dd18571600efa1c76129734703533ca5ee71c23",
+      "version": 72
+    },
+    "meng": {
+      "commit": "59669d1ba39627d1300a87f0ec7220895acf53ed",
+      "sha256": "5423b941a5d147c01e2a22da905fe9adf0d60176b704b9ad90891906b6c354af",
+      "version": 79
+    }
+  },
+  "generatedAt": "2026-12-31T09:37:48.835Z"
+}
